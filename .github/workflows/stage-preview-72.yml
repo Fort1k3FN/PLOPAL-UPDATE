@@ -1,0 +1,37 @@
+name: Stage verified PLOPAL preview 72
+on:
+  push:
+    branches: [release/preview-0.1.18-b72]
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: github.repository == 'Fort1k3FN/PLOPAL-UPDATE' && github.ref == 'refs/heads/release/preview-0.1.18-b72'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the three Windows assets and upload only to draft 486546008
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'HASHES'
+          a5f167b010cb30ad10db737aa0df81dfcb8e78d080590d36e0ef696e08474ad6  plopal-windows-x64.zip
+          162efe6c70e7c2d94a65ec7cab9a7a65cc7fedac1a559e3c1d468aff114ad859  plopal-update.json
+          7dde508760b1f6435492e9623f563054bd04e6e829ea289ed60447eb233da6c0  PLOPAL-Setup.exe
+          HASHES
+          for name in plopal-windows-x64.zip plopal-update.json PLOPAL-Setup.exe; do
+            release=$(gh api repos/Fort1k3FN/PLOPAL-UPDATE/releases/486546008)
+            jq -e '.draft and .prerelease and .tag_name=="plopal-preview-v0.1.18-b72" and .target_commitish=="main" and (.body | contains("69894384655d2e67c15328a5bcacb3e760c4c030"))' <<<"$release"
+            digest="sha256:$(sha256sum "$name" | cut -d' ' -f1)"
+            if jq -e --arg name "$name" --arg digest "$digest" '.assets[] | select(.name==$name and .digest==$digest and .state=="uploaded")' <<<"$release" >/dev/null; then continue; fi
+            curl --fail-with-body --silent --show-error --request POST \
+              -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+              --data-binary "@$name" \
+              "https://uploads.github.com/repos/Fort1k3FN/PLOPAL-UPDATE/releases/486546008/assets?name=$name" |
+              jq -e --arg name "$name" --arg digest "$digest" '.name==$name and .digest==$digest and .state=="uploaded"'
+          done

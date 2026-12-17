@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "application": "PLOPAL",
+  "platform": "windows-x64",
+  "version": "0.1.18",
+  "build": 72,
+  "channel": "preview",
+  "updater": 1,
+  "size": 8268721,
+  "sha256": "a5f167b010cb30ad10db737aa0df81dfcb8e78d080590d36e0ef696e08474ad6"
+}
